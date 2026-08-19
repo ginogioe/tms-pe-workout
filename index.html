@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TMS PE Four-Pick Workout</title>
+<style>
+  :root{
+    --navy:#0b2447;
+    --green:#22a447;
+    --text:#10233d;
+    --muted:#617086;
+    --border:#dfe7ef;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Arial,Helvetica,sans-serif;
+    background:linear-gradient(180deg,#eef5f1 0%,#f7f9fc 100%);
+    color:var(--text);
+    min-height:100vh;
+  }
+  .wrap{max-width:1100px;margin:auto;padding:24px}
+  .hero{
+    background:var(--navy); color:#fff; border-radius:22px; padding:22px 26px;
+    display:flex; align-items:center; justify-content:space-between; gap:20px;
+    box-shadow:0 10px 25px rgba(11,36,71,.18);
+  }
+  .hero h1{margin:0;font-size:clamp(26px,4vw,44px)}
+  .hero p{margin:8px 0 0;color:#dce7f4;font-size:clamp(14px,2vw,18px)}
+  .badge{background:var(--green);border-radius:999px;padding:10px 16px;font-weight:800;white-space:nowrap}
+  .grid{margin-top:22px;display:grid;grid-template-columns:1.1fr .9fr;gap:22px}
+  .card{background:#fff;border-radius:22px;padding:22px;box-shadow:0 8px 24px rgba(16,35,61,.10)}
+  .picker{text-align:center}
+  .category-label{
+    font-size:20px;font-weight:900;color:var(--green);margin-bottom:12px;
+    text-transform:uppercase;letter-spacing:.8px
+  }
+  .slot-bar{
+    min-height:150px;border:5px solid var(--navy);border-radius:20px;
+    display:flex;align-items:center;justify-content:center;padding:22px;
+    background:#f8fbfd;box-shadow:inset 0 0 0 4px #fff;margin:8px 0 18px
+  }
+  .slot-text{font-size:clamp(34px,6vw,68px);line-height:1.05;font-weight:900;color:var(--navy)}
+  .spin-status{font-weight:800;margin:12px 0 2px;font-size:18px}
+  .small{color:var(--muted);font-size:14px}
+  button{
+    border:0;border-radius:14px;padding:14px 22px;font-size:18px;font-weight:800;
+    cursor:pointer;transition:.18s transform,.18s opacity
+  }
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .primary{background:var(--green);color:#fff}
+  .secondary{background:#e9eef4;color:var(--navy)}
+  .button-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .results h2,.timer-card h2{margin-top:0}
+  .result{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    border:2px solid #e7edf3;border-radius:16px;padding:18px 18px;margin:12px 0;min-height:95px
+  }
+  .result strong{display:block}
+  .result span{color:var(--navy);font-size:clamp(24px,3.5vw,40px);font-weight:900;line-height:1.05}
+  .picked{border-color:#bfe6c9;background:#f3fbf5}
+  .check{font-size:26px;color:var(--green);font-weight:900}
+  .choices{margin-top:18px;text-align:left;border-top:1px solid var(--border);padding-top:14px}
+  .choices-title{font-weight:900;margin-bottom:8px}
+  .choices-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:14px;color:var(--muted)}
+  .timer-card{margin-top:22px;text-align:center;display:none}
+  .timer-card.active{display:block}
+  .timer{
+    font-size:clamp(72px,14vw,132px);line-height:1;font-weight:900;letter-spacing:-4px;
+    color:var(--navy);margin:12px 0 8px
+  }
+  .round{font-size:clamp(22px,4vw,34px);font-weight:900;color:var(--green);margin-bottom:14px}
+  .timer-message{font-size:18px;font-weight:800;min-height:26px}
+  .progress{height:14px;background:#e8edf3;border-radius:99px;overflow:hidden;margin:15px auto 18px;max-width:650px}
+  .bar{height:100%;width:100%;background:var(--green);transition:width .25s linear}
+  .footer{text-align:center;color:#728096;font-size:13px;margin:20px 0}
+  @media(max-width:800px){
+    .grid{grid-template-columns:1fr}
+    .hero{align-items:flex-start;flex-direction:column}
+    .choices-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <h1>TMS PE • Four-Pick Workout</h1>
+      <p>Pick one exercise from each category, then complete 4 rounds of 40 seconds.</p>
+    </div>
+    <div class="badge">40 sec × 4 rounds</div>
+  </section>
+
+  <section class="grid">
+    <div class="card picker">
+      <div class="category-label" id="categoryLabel">Cardio</div>
+      <div class="slot-bar">
+        <div class="slot-text" id="slotText">Jumping Jacks</div>
+      </div>
+      <div class="spin-status" id="spinStatus">Pick 1 of 4</div>
+      <div class="small" id="hint">Press PICK to rotate through the exercises and stop on one.</div>
+      <div class="button-row">
+        <button class="primary" id="pickBtn">PICK</button>
+        <button class="secondary" id="resetBtn">Reset</button>
+      </div>
+
+      <div class="choices">
+        <div class="choices-title">Current Category Choices</div>
+        <div class="choices-grid" id="choicesGrid"></div>
+      </div>
+    </div>
+
+    <div class="card results">
+      <h2>Your 4 Exercises</h2>
+      <div class="result" id="r-cardio"><div><strong>Cardio</strong><span>Waiting for pick…</span></div></div>
+      <div class="result" id="r-upper"><div><strong>Upper Body</strong><span>Waiting for pick…</span></div></div>
+      <div class="result" id="r-lower"><div><strong>Lower Body</strong><span>Waiting for pick…</span></div></div>
+      <div class="result" id="r-full"><div><strong>Full Body</strong><span>Waiting for pick…</span></div></div>
+    </div>
+  </section>
+
+  <section class="card timer-card" id="timerCard">
+    <h2>Workout Timer</h2>
+    <div class="round" id="roundText">Round 1 of 4</div>
+    <div class="timer" id="timer">40</div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="timer-message" id="timerMessage">Press Start when your class is ready.</div>
+    <div class="button-row">
+      <button class="primary" id="startTimer">Start 4 Rounds</button>
+      <button class="secondary" id="restartTimer">Restart Timer</button>
+    </div>
+  </section>
+
+  <div class="footer">Projector-friendly • Four categories • Four choices each</div>
+</div>
+
+<script>
+const categories = {
+  cardio: {label:"Cardio",exercises:["Jumping Jacks","High Knees","Running in Place","Butt Kicks"]},
+  upper: {label:"Upper Body",exercises:["Shoulder Stretch","Arm Circles","Push-Ups","Overhead Reaches"]},
+  lower: {label:"Lower Body",exercises:["Squats","Lunges","Calf Raises","Sit and Reach"]},
+  full: {label:"Full Body",exercises:["Push-Ups","Planks","Curl-Ups","Sit and Reach"]}
+};
+
+const order=["cardio","upper","lower","full"];
+let currentIndex=0, selected={}, picking=false;
+
+const categoryLabel=document.getElementById("categoryLabel");
+const slotText=document.getElementById("slotText");
+const spinStatus=document.getElementById("spinStatus");
+const hint=document.getElementById("hint");
+const pickBtn=document.getElementById("pickBtn");
+const resetBtn=document.getElementById("resetBtn");
+const choicesGrid=document.getElementById("choicesGrid");
+const timerCard=document.getElementById("timerCard");
+
+function renderCurrentCategory(){
+  if(currentIndex>=order.length) return;
+  const key=order[currentIndex], cat=categories[key];
+  categoryLabel.textContent=cat.label;
+  slotText.textContent=cat.exercises[0];
+  spinStatus.textContent=`Pick ${currentIndex+1} of 4`;
+  choicesGrid.innerHTML=cat.exercises.map(x=>`<div>• ${x}</div>`).join("");
+}
+
+function updateResult(key,exercise){
+  const el=document.getElementById("r-"+key);
+  el.classList.add("picked");
+  el.innerHTML=`<div><strong>${categories[key].label}</strong><span>${exercise}</span></div><div class="check">✓</div>`;
+}
+
+function chooseExercise(){
+  if(picking||currentIndex>=order.length) return;
+  picking=true; pickBtn.disabled=true;
+  const key=order[currentIndex], exs=categories[key].exercises;
+  let counter=0, displayed=0, speed=70;
+  const stopAfter=24+Math.floor(Math.random()*10);
+  const finalChoice=Math.floor(Math.random()*exs.length);
+
+  function cycle(){
+    if(counter>=stopAfter){
+      slotText.textContent=exs[finalChoice];
+      selected[key]=exs[finalChoice];
+      updateResult(key,exs[finalChoice]);
+      hint.textContent=`${categories[key].label}: ${exs[finalChoice]}`;
+      currentIndex++; picking=false;
+
+      if(currentIndex<order.length){
+        setTimeout(()=>{
+          renderCurrentCategory();
+          hint.textContent="Press PICK to rotate through the exercises and stop on one.";
+          pickBtn.disabled=false;
+        },900);
+      }else{
+        categoryLabel.textContent="Workout Ready!";
+        spinStatus.textContent="All 4 exercises selected";
+        choicesGrid.innerHTML="";
+        pickBtn.disabled=true;
+        timerCard.classList.add("active");
+        setTimeout(()=>timerCard.scrollIntoView({behavior:"smooth",block:"center"}),350);
+      }
+      return;
+    }
+    displayed=(displayed+1)%exs.length;
+    slotText.textContent=exs[displayed];
+    counter++;
+    speed=Math.min(190,speed+5);
+    setTimeout(cycle,speed);
+  }
+  cycle();
+}
+
+function resetAll(){
+  currentIndex=0; selected={}; picking=false; pickBtn.disabled=false;
+  timerCard.classList.remove("active");
+  hint.textContent="Press PICK to rotate through the exercises and stop on one.";
+  ["cardio","upper","lower","full"].forEach(key=>{
+    const el=document.getElementById("r-"+key);
+    el.classList.remove("picked");
+    el.innerHTML=`<div><strong>${categories[key].label}</strong><span>Waiting for pick…</span></div>`;
+  });
+  resetTimer(); renderCurrentCategory();
+}
+
+pickBtn.addEventListener("click",chooseExercise);
+resetBtn.addEventListener("click",resetAll);
+
+let timerInterval=null, currentRound=1, seconds=40, timerRunning=false;
+const timerEl=document.getElementById("timer");
+const roundText=document.getElementById("roundText");
+const timerMessage=document.getElementById("timerMessage");
+const bar=document.getElementById("bar");
+const startTimer=document.getElementById("startTimer");
+const restartTimer=document.getElementById("restartTimer");
+
+function renderTimer(){
+  timerEl.textContent=seconds;
+  roundText.textContent=`Round ${currentRound} of 4`;
+  bar.style.width=(seconds/40*100)+"%";
+}
+function beep(freq=750,duration=.18){
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    const ac=new AudioCtx(), osc=ac.createOscillator(), gain=ac.createGain();
+    osc.frequency.value=freq; gain.gain.value=.16;
+    osc.connect(gain); gain.connect(ac.destination); osc.start();
+    setTimeout(()=>{osc.stop();ac.close();},duration*1000);
+  }catch(e){}
+}
+function startWorkout(){
+  if(timerRunning) return;
+  if(currentRound>4) resetTimer();
+  timerRunning=true; startTimer.disabled=true; timerMessage.textContent="GO!"; beep(900,.15);
+  timerInterval=setInterval(()=>{
+    seconds--; renderTimer();
+    if(seconds<=0){
+      clearInterval(timerInterval); timerRunning=false; beep(550,.3);
+      if(currentRound<4){
+        timerMessage.textContent=`Round ${currentRound} complete — next round starting!`;
+        currentRound++; seconds=40; renderTimer();
+        setTimeout(()=>startWorkout(),1200);
+      }else{
+        timerMessage.textContent="Workout complete!";
+        roundText.textContent="All 4 rounds complete";
+        startTimer.disabled=false; startTimer.textContent="Start Again"; beep(1000,.45);
+      }
+    }
+  },1000);
+}
+function resetTimer(){
+  clearInterval(timerInterval); timerRunning=false; currentRound=1; seconds=40;
+  startTimer.disabled=false; startTimer.textContent="Start 4 Rounds";
+  timerMessage.textContent="Press Start when your class is ready."; renderTimer();
+}
+startTimer.addEventListener("click",startWorkout);
+restartTimer.addEventListener("click",resetTimer);
+
+renderCurrentCategory();
+renderTimer();
+</script>
+</body>
+</html>
